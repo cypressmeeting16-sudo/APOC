@@ -1,22 +1,22 @@
 {
-  "name": "playwright-ts-ai-project",
-  "version": "1.0.0",
+  "name": "apoc",
+  "module": "index.ts",
   "type": "module",
-  "main": "index.js",
   "scripts": {
-    "framework": "tsx scripts/run-all.ts"
+    "start": "bun run src/ui-server.ts"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
   "devDependencies": {
+    "@openrouter/sdk": "^0.9.11",
     "@playwright/test": "^1.58.2",
+    "@types/bun": "latest",
     "@types/node": "^25.3.2",
-    "dotenv": "^17.3.1",
-    "openai": "^6.25.0",
-    "ts-node": "^10.9.2",
-    "tsx": "^4.21.0",
+    "dotenv": "^17.3.1"
+  },
+  "peerDependencies": {
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@types/express": "^5.0.6",
+    "express": "^5.2.1"
   }
 }

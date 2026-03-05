@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test AI Dashboard</title>
+
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --pass: #10b981;
+            --fail: #ef4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+            animation: slideUp 0.5s ease-out backwards;
+        }
+
+        .card:hover { transform: translateY(-5px); }
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+
+        .card h3 {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin: 0 0 0.5rem 0;
+        }
+        /* ================= Stylish AI Robot Loader ================= */
+
+        #loading {
+            text-align: center;
+            padding: 4rem 2rem;
+            position: relative;
+        }
+
+        /* Glow Background Effect */
+        #loading::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200px;
+            height: 200px;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(59,130,246,0.25) 0%, transparent 70%);
+            animation: pulseGlow 2s infinite alternate;
+            z-index: 0;
+        }
+
+        /* Robot Emoji */
+        .robot-loader {
+            font-size: 90px;
+            position: relative;
+            z-index: 1;
+            animation: floatRobot 3s ease-in-out infinite,
+            robotGlow 1.5s ease-in-out infinite alternate;
+        }
+
+        /* Loading Text */
+        .robot-text {
+            margin-top: 1.5rem;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            animation: typingDots 1.5s infinite;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Floating Animation */
+        @keyframes floatRobot {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+
+        /* Robot Glow */
+        @keyframes robotGlow {
+            from { filter: drop-shadow(0 0 10px #3b82f6); }
+            to { filter: drop-shadow(0 0 25px #60a5fa); }
+        }
+
+        /* Background Pulse */
+        @keyframes pulseGlow {
+            from { opacity: 0.4; }
+            to { opacity: 0.8; }
+        }
+
+        /* Animated dots */
+        @keyframes typingDots {
+            0% { content: "AI is Fetching Results."; }
+            33% { content: "AI is Fetching Results.."; }
+            66% { content: "AI is Fetching Results..."; }
+        }
+        .card p {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .text-pass { color: var(--pass); }
+        .text-fail { color: var(--fail); }
+        .text-accent { color: var(--accent); }
+
+        .results-section {
+            background-color: var(--card-bg);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            animation: slideUp 0.5s ease-out 0.5s backwards;
+        }
+
+        .test-row {
+            display: flex;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid #334155;
+            transition: background-color 0.2s;
+        }
+
+        .test-row:last-child { border-bottom: none; }
+        .test-row:hover { background-color: #273549; }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-right: 1.5rem;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .status-passed { background-color: rgba(16, 185, 129, 0.2); color: var(--pass); }
+        .status-failed { background-color: rgba(239, 68, 68, 0.2); color: var(--fail); }
+
+        .test-title { flex: 1; font-weight: 500; }
+        .test-duration { color: var(--text-muted); font-size: 0.875rem; }
+
+        .error-message {
+            margin-top: 0.5rem;
+            font-family: monospace;
+            color: #fca5a5;
+            font-size: 0.875rem;
+            background: rgba(0,0,0,0.2);
+            padding: 0.5rem;
+            border-radius: 0.25rem;
+            display: none;
+        }
+        .test-row.failed .error-message { display: block; }
+
+        .input-section {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
+            animation: fadeIn 0.5s ease-out 0.2s backwards;
+        }
+
+        #prompt-input {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        #prompt-input:focus {
+            border-color: var(--accent);
+        }
+
+        #run-btn {
+            padding: 1rem 2rem;
+            border-radius: 0.5rem;
+            border: none;
+            background: var(--accent);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        #run-btn:hover { background: #2563eb; }
+        #run-btn:active { transform: scale(0.98); }
+        #run-btn:disabled { background: #475569; cursor: not-allowed; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .loader {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #loading { text-align: center; padding: 3rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Playwright and GraphQL AI Generation Dashboard</h1>
+            <p style="color: var(--text-muted)">Real-time AI generated test results visualization</p>
+        </header>
+
+        <div class="input-section">
+            <input type="text" id="prompt-input" placeholder="e.g. Generate a Automation test scripts using GraphQL..." />
+            <button id="run-btn">Run AI Test</button>
+        </div>
+
+        <div id="loading">
+            <div class="robot-loader">
+                🤖
+            </div>
+            <p class="robot-text">AI is Fetching Results...</p>
+        </div>
+        <div id="dashboard" style="display: none;">
+
+
+            <div class="results-section" style="margin-bottom: 3rem;">
+                <h2 style="margin-top: 0; margin-bottom: 1.5rem; font-size: 1.25rem;">AI Generated Spec (Input)</h2>
+                <pre id="source-code" style="background: rgba(0,0,0,0.3); padding: 1.5rem; border-radius: 0.5rem; overflow-x: auto; font-family: monospace; font-size: 0.875rem; color: #cbd5e1; border: 1px solid #334155; margin: 0; white-space: pre-wrap; word-break: break-all;">Loading source code...</pre>
+            </div>
+
+            <div class="results-section">
+                <h2 style="margin-top: 0; margin-bottom: 1.5rem; font-size: 1.25rem;">Results :</h2>
+                <div id="test-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isRunning = false;
+
+        async function loadData() {
+            if (isRunning) return; // Don't interrupt loading screen while waiting for the AI backend!
+
+            try {
+                const response = await fetch('/test-results.json');
+                const data = await response.json();
+
+                if (isRunning) return; // Double check in case flag changed during async fetch
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+
+                let total = 0, passed = 0, failed = 0;
+                const listEl = document.getElementById('test-list');
+                listEl.innerHTML = '';
+
+                if (!data.suites || data.suites.length === 0) {
+                    listEl.innerHTML = '<p style="color: #94a3b8; text-align: center;">No tests executed yet, or results are empty.</p>';
+                    return;
+                }
+
+                data.suites.forEach(suite => {
+                    suite.specs?.forEach(spec => {
+                        total++;
+                        const testResult = spec.tests?.[0]?.results?.[0];
+                        const isPass = testResult?.status === 'passed';
+                        if (isPass) passed++; else failed++;
+
+                        const row = document.createElement('div');
+                        row.className = `test-row ${!isPass ? 'failed' : ''}`;
+
+                        const titleBlock = document.createElement('div');
+                        titleBlock.className = 'test-title';
+                        titleBlock.textContent = spec.title;
+
+                        if (!isPass && testResult?.error?.message) {
+                            const errDesc = document.createElement('div');
+                            errDesc.className = 'error-message';
+                            errDesc.textContent = testResult.error.message.split('\\n')[0];
+                            titleBlock.appendChild(errDesc);
+                        }
+
+                        // Show stdout if available to see API traces/logs
+                        if (testResult?.stdout?.length > 0) {
+                            const rawStdout = testResult.stdout.map(s => s.text).join('');
+
+                            // Check if the AI explicitly logged an ANSWER tag
+                            const answerMatch = rawStdout.match(/ANSWER:\s*(.*)/);
+                            if (answerMatch) {
+                                const answerDesc = document.createElement('div');
+                                answerDesc.className = 'error-message';
+                                answerDesc.style.display = 'block';
+                                answerDesc.style.color = '#10b981';
+                                answerDesc.style.borderColor = '#10b981';
+                                answerDesc.style.borderWidth = '1px';
+                                answerDesc.style.borderStyle = 'solid';
+                                answerDesc.style.fontWeight = 'bold';
+                                answerDesc.style.fontSize = '1rem';
+                                answerDesc.style.marginTop = '1rem';
+                                answerDesc.textContent = 'Answer: ' + answerMatch[1].trim();
+                                titleBlock.appendChild(answerDesc);
+                            }
+
+                            const outDesc = document.createElement('pre');
+                            outDesc.className = 'error-message';
+                            outDesc.style.color = '#10b981';
+                            outDesc.style.display = 'block';
+                            outDesc.style.background = 'rgba(0,0,0,0.4)';
+                            outDesc.style.padding = '1rem';
+                            outDesc.style.borderRadius = '0.5rem';
+                            outDesc.style.maxHeight = '300px';
+                            outDesc.style.overflowY = 'auto';
+                            outDesc.style.whiteSpace = 'pre-wrap';
+                            outDesc.style.wordBreak = 'break-all';
+                            outDesc.textContent = rawStdout.replace(/ANSWER:\s*(.*)/g, '').trim();
+
+                            const outTitle = document.createElement('h4');
+                            outTitle.style.color = '#94a3b8';
+                            outTitle.style.margin = '1rem 0 0.5rem 0';
+                            outTitle.style.fontSize = '0.875rem';
+                            outTitle.textContent = 'Raw API Response (Output)';
+
+                            titleBlock.appendChild(outTitle);
+                            titleBlock.appendChild(outDesc);
+                        }
+
+                        row.innerHTML = '';
+                        row.appendChild(titleBlock);
+
+                        listEl.appendChild(row);
+                    });
+                });
+
+
+
+                // Fetch the source code input
+                const sourceRes = await fetch('/api/source-code');
+                const sourceText = await sourceRes.text();
+                document.getElementById('source-code').textContent = sourceText;
+
+            } catch (err) {
+                console.error("Failed to load results:", err);
+                document.getElementById('loading').innerHTML = '<p class="text-fail">Error loading test results. Did the suite run yet?</p>';
+            }
+        }
+
+        document.getElementById('run-btn').addEventListener('click', async () => {
+            const prompt = document.getElementById('prompt-input').value;
+            if (!prompt) return;
+
+            isRunning = true;
+            const btn = document.getElementById('run-btn');
+            btn.disabled = true;
+            btn.textContent = 'Generating & Running...';
+
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('loading').style.display = 'block';
+
+            try {
+                const res = await fetch('/api/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt })
+                });
+
+                if (!res.ok) {
+                    const data = await res.json();
+                    alert('Execution Failed: ' + data.error);
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Request Failed: ' + e.message);
+            } finally {
+                isRunning = false;
+                btn.disabled = false;
+                btn.textContent = 'Run AI Test';
+                loadData();
+            }
+        });
+
+        loadData();
+        // Refresh every 5s if kept open
+        setInterval(loadData, 5000);
+    </script>
+</body>
+</html>
