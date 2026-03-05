@@ -1,63 +1,71 @@
+
 import { test, expect } from '@playwright/test';
 
-test('create user Bob, then update to Robert', async ({ request }) => {
-  const headers = {
-    'x-hasura-admin-secret': process.env.HASURA_ADMIN_SECRET!,
-    'Content-Type': 'application/json'
-  };
+test('AI Generated GraphQL Test', async ({ request }) => {
 
-  // Step 1: Create user Bob
-  const insertData = {
-    query: `
-      mutation InsertUser($name: String!, $email: String!) {
-        insert_users_one(object: {name: $name, email: $email}) {
-          id
-          name
-        }
-      }
-    `,
-    variables: {
-      name: 'Bob',
-      email: 'bob@test.com'
-    }
-  };
+  if (!process.env.TOKEN) {
+    throw new Error("TOKEN not defined in environment variables.");
+  }
 
-  const response = await request.post(
-    'https://smashing-dodo-10.hasura.app/v1/graphql',
-    { headers, data: insertData }
-  );
+  if (!process.env.PUBLIC_API_KEY) {
+    throw new Error("PUBLIC_API_KEY not defined in environment variables.");
+  }
 
-  expect(response.status()).toBe(200);
-  const insertResult = await response.json();
-  console.log(JSON.stringify(insertResult, null, 2));
+  const startTime = Date.now();
 
-  const bobId = insertResult.data.insert_users_one.id;
+const query = `
+query GetUsers {
+  users {
+    id
+    name
+    email
+    created_at
+  }
+}
+`;
 
-  // Step 2: Update user name to Robert
-  const updateData = {
-    query: `
-      mutation UpdateUser($id: uuid!, $name: String!) {
-        update_users_by_pk(pk_columns: {id: $id}, _set: {name: $name}) {
-          id
-          name
-        }
-      }
-    `,
-    variables: {
-      id: bobId,
-      name: 'Robert'
-    }
-  };
+const data = { query };
 
-  const response2 = await request.post(
-    'https://smashing-dodo-10.hasura.app/v1/graphql',
-    { headers, data: updateData }
-  );
+const response = await request.post('https://api.test.symmedia-hub.com/', {
+    headers: {
+        Authorization: `Bearer ${process.env.TOKEN}`,
+        'api-key': process.env.PUBLIC_API_KEY!,
+        'Content-Type': 'application/json'
+    },
+    data
+});
 
-  expect(response2.status()).toBe(200);
-  const updateResult = await response2.json();
-  console.log(JSON.stringify(updateResult, null, 2));
+console.log("Status:", response.status());
 
-  const updatedName = updateResult.data.update_users_by_pk.name;
-  console.log("ANSWER: " + updatedName);
+const body = await response.json();
+
+console.log("Response:", JSON.stringify(body, null, 2));
+
+expect(response.ok()).toBeTruthy();
+expect(response.status()).toBe(200);
+
+expect(body).toBeDefined();
+expect(typeof body).toBe("object");
+
+if (Array.isArray(body.errors) && body.errors.length > 0) {
+    console.error("GraphQL Errors:", JSON.stringify(body.errors, null, 2));
+    throw new Error("GraphQL Resolver Error");
+}
+
+expect(body.data).toBeDefined();
+expect(body.data).not.toBeNull();
+
+const rootField = Object.keys(body.data)[0];
+expect(body.data[rootField]).toBeDefined();
+
+const operationMatch = query.match(/(query|mutation)\s+(\w+)/);
+const operationName = operationMatch ? operationMatch[2] : null;
+if (operationName) {
+    expect(body.data[operationName]).toBeDefined();
+}
+
+  const duration = Date.now() - startTime;
+  console.log("Response Time:", duration, "ms");
+  expect(duration).toBeLessThan(4000);
+
 });

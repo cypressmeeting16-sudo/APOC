@@ -17,8 +17,9 @@ We have a PostgreSQL database connected to Hasura with the following table:
 Hasura requires the `x-hasura-admin-secret` header for authorization. When generating Playwright API requests, you must include:
 \`\`\`typescript
 headers: {
-    "x-hasura-admin-secret": process.env.HASURA_ADMIN_SECRET,
-    "Content-Type": "application/json"
+
+          Authorization: process.env.TOKEN,
+          'api-key': process.env.PUBLIC_API_KEY,
 }
 \`\`\`
 
@@ -48,6 +49,62 @@ query GetUserById($id: uuid!) {
   }
 }
 \`\`\`
+
+### 2. Fetching paginated assets with related data
+\`\`\`graphql
+
+query AssetsPaginated {
+  assetsPaginated {
+    data {
+      id
+      tenant {
+        id
+        name
+        shortname
+        status
+        address {
+          state
+          city
+          country
+          postalCode
+          street
+          street2
+        }
+        helpLink
+      }
+      serialNumber
+      displayName
+      avatar
+      edgeDevice {
+        id
+        iotDeviceId
+      }
+      machineModel {
+        id
+        modelName
+        technology
+        brand
+        externalId
+      }
+      facility {
+        id
+        tenant {
+          id
+          name
+          shortname
+          status
+        }
+        name
+        description
+      }
+    }
+  }
+}
+\`\`\`
+
+
+
+
 
 ---
 

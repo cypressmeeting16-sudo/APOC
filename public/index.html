@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>APOC Test Dashboard</title>
+    <title>API Test AI Dashboard</title>
+
     <style>
         :root {
             --bg-color: #0f172a;
@@ -72,7 +73,74 @@
             letter-spacing: 0.05em;
             margin: 0 0 0.5rem 0;
         }
+        /* ================= Stylish AI Robot Loader ================= */
 
+        #loading {
+            text-align: center;
+            padding: 4rem 2rem;
+            position: relative;
+        }
+
+        /* Glow Background Effect */
+        #loading::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200px;
+            height: 200px;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(59,130,246,0.25) 0%, transparent 70%);
+            animation: pulseGlow 2s infinite alternate;
+            z-index: 0;
+        }
+
+        /* Robot Emoji */
+        .robot-loader {
+            font-size: 90px;
+            position: relative;
+            z-index: 1;
+            animation: floatRobot 3s ease-in-out infinite,
+            robotGlow 1.5s ease-in-out infinite alternate;
+        }
+
+        /* Loading Text */
+        .robot-text {
+            margin-top: 1.5rem;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            animation: typingDots 1.5s infinite;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Floating Animation */
+        @keyframes floatRobot {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+
+        /* Robot Glow */
+        @keyframes robotGlow {
+            from { filter: drop-shadow(0 0 10px #3b82f6); }
+            to { filter: drop-shadow(0 0 25px #60a5fa); }
+        }
+
+        /* Background Pulse */
+        @keyframes pulseGlow {
+            from { opacity: 0.4; }
+            to { opacity: 0.8; }
+        }
+
+        /* Animated dots */
+        @keyframes typingDots {
+            0% { content: "AI is Fetching Results."; }
+            33% { content: "AI is Fetching Results.."; }
+            66% { content: "AI is Fetching Results..."; }
+        }
         .card p {
             font-size: 2.5rem;
             font-weight: 700;
@@ -189,17 +257,21 @@
 <body>
     <div class="container">
         <header>
-            <h1>APOC Test Dashboard</h1>
+            <h1>Playwright and GraphQL AI Generation Dashboard</h1>
             <p style="color: var(--text-muted)">Real-time AI generated test results visualization</p>
         </header>
 
         <div class="input-section">
-            <input type="text" id="prompt-input" placeholder="e.g. Generate a test that queries for the currency of Japan">
+            <input type="text" id="prompt-input" placeholder="e.g. Generate a Automation test scripts using GraphQL..." />
             <button id="run-btn">Run AI Test</button>
         </div>
 
-        <div id="loading"><div class="loader"></div><p>Fetching Results...</p></div>
-
+        <div id="loading">
+            <div class="robot-loader">
+                🤖
+            </div>
+            <p class="robot-text">AI is Fetching Results...</p>
+        </div>
         <div id="dashboard" style="display: none;">
 
 
@@ -224,7 +296,7 @@
             try {
                 const response = await fetch('/test-results.json');
                 const data = await response.json();
-                
+
                 if (isRunning) return; // Double check in case flag changed during async fetch
 
                 document.getElementById('loading').style.display = 'none';
@@ -245,10 +317,10 @@
                         const testResult = spec.tests?.[0]?.results?.[0];
                         const isPass = testResult?.status === 'passed';
                         if (isPass) passed++; else failed++;
-                        
+
                         const row = document.createElement('div');
                         row.className = `test-row ${!isPass ? 'failed' : ''}`;
-                        
+
                         const titleBlock = document.createElement('div');
                         titleBlock.className = 'test-title';
                         titleBlock.textContent = spec.title;
@@ -259,11 +331,11 @@
                             errDesc.textContent = testResult.error.message.split('\\n')[0];
                             titleBlock.appendChild(errDesc);
                         }
-                        
+
                         // Show stdout if available to see API traces/logs
                         if (testResult?.stdout?.length > 0) {
                             const rawStdout = testResult.stdout.map(s => s.text).join('');
-                            
+
                             // Check if the AI explicitly logged an ANSWER tag
                             const answerMatch = rawStdout.match(/ANSWER:\s*(.*)/);
                             if (answerMatch) {
@@ -283,7 +355,7 @@
 
                             const outDesc = document.createElement('pre');
                             outDesc.className = 'error-message';
-                            outDesc.style.color = '#cbd5e1';
+                            outDesc.style.color = '#10b981';
                             outDesc.style.display = 'block';
                             outDesc.style.background = 'rgba(0,0,0,0.4)';
                             outDesc.style.padding = '1rem';
@@ -293,26 +365,26 @@
                             outDesc.style.whiteSpace = 'pre-wrap';
                             outDesc.style.wordBreak = 'break-all';
                             outDesc.textContent = rawStdout.replace(/ANSWER:\s*(.*)/g, '').trim();
-                            
+
                             const outTitle = document.createElement('h4');
                             outTitle.style.color = '#94a3b8';
                             outTitle.style.margin = '1rem 0 0.5rem 0';
                             outTitle.style.fontSize = '0.875rem';
                             outTitle.textContent = 'Raw API Response (Output)';
-                            
+
                             titleBlock.appendChild(outTitle);
                             titleBlock.appendChild(outDesc);
                         }
 
                         row.innerHTML = '';
                         row.appendChild(titleBlock);
-                        
+
                         listEl.appendChild(row);
                     });
                 });
 
 
-                
+
                 // Fetch the source code input
                 const sourceRes = await fetch('/api/source-code');
                 const sourceText = await sourceRes.text();
@@ -327,12 +399,12 @@
         document.getElementById('run-btn').addEventListener('click', async () => {
             const prompt = document.getElementById('prompt-input').value;
             if (!prompt) return;
-            
+
             isRunning = true;
             const btn = document.getElementById('run-btn');
             btn.disabled = true;
             btn.textContent = 'Generating & Running...';
-            
+
             document.getElementById('dashboard').style.display = 'none';
             document.getElementById('loading').style.display = 'block';
 
@@ -342,7 +414,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ prompt })
                 });
-                
+
                 if (!res.ok) {
                     const data = await res.json();
                     alert('Execution Failed: ' + data.error);
